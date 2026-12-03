@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from  django.utils import timezone
 
 from .models import LecturerProfile, User
 
@@ -20,5 +21,24 @@ class LecturerProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "approval_status", "evaluation_score", "submitted_at")
     list_filter = ("approval_status",)
     search_fields = ("user__username", "user__email")
-    readonly_fields = ("submitted_at",)
+    readonly_fields = ("submitted_at", "reviewed_by", "reviewed_at")
+
+
+    actions = ["approve_profiles", "reject_profiles"]
     
+    @admin.action(description="Approve selected lecturer profiles")
+    def approve_profiles(self, request, queryset):
+        queryset.update(
+            approval_status=LecturerProfile.ApprovalStatus.APPROVED,
+            reviewed_by=request.user,
+            reviewed_at=timezone.now(),
+        )
+        
+    @admin.action(description="Reject selected lecturer profiles")
+    def reject_profiles(self, request, queryset):
+        queryset.update(
+            approval_status=LecturerProfile.ApprovalStatus.REJECTED,
+            reviewed_by=request.user,
+            reviewed_at=timezone.now(),
+        )
+        
