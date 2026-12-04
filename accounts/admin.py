@@ -1,6 +1,7 @@
-from django.contrib import admin
+from django.conf import settings
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
-from  django.utils import timezone
+from django.utils import timezone
 
 from .models import LecturerProfile, User
 
@@ -28,12 +29,26 @@ class LecturerProfileAdmin(admin.ModelAdmin):
     
     @admin.action(description="Approve selected lecturer profiles")
     def approve_profiles(self, request, queryset):
-        queryset.update(
+        eligible = queryset.filter(
+            evaluation_score__gte=settings.LECTURER_PASS_SCORE
+        )
+        approved = eligible.update(
             approval_status=LecturerProfile.ApprovalStatus.APPROVED,
             reviewed_by=request.user,
             reviewed_at=timezone.now(),
         )
-        
+        skipped = queryset.count() - approved
+        if approved:
+            self.message_user(
+                request, f"{approved} profile(s) approved.", messages.SUCCESS
+            )
+        if skipped:
+            self.message_user(
+                request,
+                f"{skipped} profile(s) skipped: score below {settings.LECTURER_PASS_SCORE}.",
+                messages.WARNING,
+            )
+
     @admin.action(description="Reject selected lecturer profiles")
     def reject_profiles(self, request, queryset):
         queryset.update(

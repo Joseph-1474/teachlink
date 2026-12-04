@@ -129,3 +129,6 @@ MAILERS = {
 }
 
 AUTH_USER_MODEL = 'accounts.User'
+
+#Minimum evaluation score(out of 100) for a lecturer to be approved
+LECTURER_PASS_SCORE = 70

@@ -1,5 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.conf import settings
+from django.core.exceptions import ValidationError
 
 
 class User(AbstractUser):
@@ -39,3 +41,16 @@ class LecturerProfile(models.Model):
     def __str__(self):
         return self.user.username
     
+    @property
+    def meets_pass_mark(self):
+        return self.evaluation_score >= settings.LECTURER_PASS_SCORE
+    
+    def clean(self):
+        if(
+            self.approval_status == self.ApprovalStatus.APPROVED
+            and not self.meets_pass_mark
+        ):
+            raise ValidationError(
+                f"A lecturer needs a score of at least "
+                f"{settings.LECTURER_PASS_SCORE} to be approved."
+            )
