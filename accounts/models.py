@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class User(AbstractUser):
@@ -26,7 +27,11 @@ class LecturerProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="lecturer_profile")
     qualifications = models.TextField(blank=True)
     teaching_experience = models.TextField(blank=True)
-    evaluation_score = models.PositiveIntegerField(default=0)
+    evaluation_score = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
     approval_status = models.CharField(
         max_length=20, choices=ApprovalStatus.choices, default=ApprovalStatus.PENDING
     )
@@ -43,8 +48,11 @@ class LecturerProfile(models.Model):
     
     @property
     def meets_pass_mark(self):
-        return self.evaluation_score >= settings.LECTURER_PASS_SCORE
-    
+        return (
+            self.evaluation_score is not None
+            and self.evaluation_score >= settings.LECTURER_PASS_SCORE
+        )
+
     def clean(self):
         if(
             self.approval_status == self.ApprovalStatus.APPROVED
